@@ -121,7 +121,7 @@ New-NetFirewallRule -DisplayName "Reflux API" -Direction Inbound -Protocol TCP -
 ### 【追加】Windows サービス
 
 - `Service-Install.bat`（管理者で実行）: 同じフォルダの `Reflux.exe` をサービス「Reflux API Server」（`RefluxAPIServer`）として登録して起動する。Windows の起動時に自動で開始（遅延開始）、アカウントは LocalSystem、止まったら1分後に再起動（3回まで、1日でリセット）
-- `Service-UnInstall.bat`（管理者で実行）: 停止して登録を消す。フォルダの中身はそのまま
+- `Service-UnInstall.bat`（管理者で実行）: 停止して登録を消す。フォルダの中身はそのまま。最後に、Reflux API Manager のログオン時の起動（`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` の `RefluxAPIManager`）が登録されていれば、消すかを Y/N で聞く（サービスが登録されていないときも聞く）
 - サービスのときは画面に窓が出ない。状態は API（`/api/status`）かクライアントで見る。エラーは `log.txt`
 - 同じフォルダの Reflux は1つしか動かない（あとから起動した方はメッセージを出して終了する）。サービスにしたら、スタートアップのショートカットは消す
 - オフセット不一致のときの対話式探索（コンソールで Enter）はサービスでは使えない。API（`PUT /api/offsets`）で直す
