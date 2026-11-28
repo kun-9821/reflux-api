@@ -27,7 +27,7 @@ exe の隣（書き込めなければ `%LOCALAPPDATA%\RefluxAPIManager`。すで
 |---|---|
 | `ServiceName` | 初期値 `RefluxAPIServer`（画面には出さない） |
 | `Port` / `ApiKey` | API への接続の控え。接続のたびに `config.ini` から読み、変わっていればここも書き直す。`config.ini` を読めないときだけこの値で接続する（画面に別の接続設定は持たない） |
-| `AutoStartChosen` | ログオン時の起動（`HKCU\...\Run` の `RefluxAPIManager`）をユーザーが選んだか。選んでいなければ起動のたびにオン |
+| `AutoStartChosen` | ログオン時の起動（`HKCU\...\Run` の `RefluxAPIManager`）を選んだか。まだなら起動時に自動でオンにし、そのときに選んだことにする（以後は登録が無くても戻さない。登録があれば起動のたびにパスを今の exe に直す） |
 | `Screenshot*` | スクリーンショットの設定（下記） |
 
 初回の起動（ファイルが無いとき）は、旧モニターの設定（`HKCU\Software\RefluxAPIServerMonitor`）を引き継ぎ、旧モニター・Beat Shutter（試作）のログオン時の起動（Run の `RefluxAPIServerMonitor` / `BeatShutter`）を消してこのツールに置き換える。

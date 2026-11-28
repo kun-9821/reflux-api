@@ -381,7 +381,7 @@ namespace RefluxAPIManager
         }
     }
 
-    /// <summary>Starting Reflux API Manager at logon (HKCU Run). Turned on at the first start unless the user turned it off</summary>
+    /// <summary>Starting Reflux API Manager at logon (HKCU Run). Turned on once at the first start (which counts as chosen); after that a missing entry is left missing</summary>
     static class AutoStart
     {
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
