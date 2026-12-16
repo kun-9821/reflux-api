@@ -12,6 +12,9 @@
 	<ApplicationIcon>resources/icon.ico</ApplicationIcon>
     <OutputPath>reflux build</OutputPath>
 	<PublishSingleFile>true</PublishSingleFile>
+	<!-- Newer SDKs (11) leave the native runtime files (hostfxr, hostpolicy, coreclr...) beside the exe by default,
+	     but the netcoreapp3.1 single-file host looks for them only in the extraction folder: bundle them -->
+	<IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
   </PropertyGroup>
 
   <ItemGroup>
