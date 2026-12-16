@@ -35,7 +35,7 @@ namespace Reflux.Api
             (int item, int ot, string name)[] collab =
             {
                 (15, 1, "pop'n music セレクション 楽曲パック vol.1"), (29, 5, "pop'n music セレクション 楽曲パック vol.2"),
-                (41, 10, "GITADORA セレクション 楽曲パック vol.1"), (21, 2, "jubeat セレクション 楽曲パック vol.1"),
+                (41, 10, "GITADORA セレクション 楽曲パック vol.1"), (21, 2, "jubeat セレクション 楽曲パック vol.1"), (47, 14, "jubeat セレクション 楽曲パック vol.2"),
                 (25, 4, "SOUND VOLTEX セレクション 楽曲パック vol.1"), (39, 9, "SOUND VOLTEX セレクション 楽曲パック vol.2"),
                 (46, 13, "DanceDanceRevolution セレクション 楽曲パック vol.1"), (36, 8, "ULTIMATE MOBILE セレクション 楽曲パック vol.1"),
                 (22, 3, "BPL セレクション 楽曲パック vol.1"), (33, 6, "BPL セレクション 楽曲パック vol.2"), (44, 12, "BPL セレクション 楽曲パック vol.3"),

@@ -28,9 +28,9 @@ namespace Reflux.Api
         /// <summary>Song ID (int32) in a set node</summary>
         public int SetId = 0x10;
         /// <summary>Saved copy: first song ID slot of SP, relative to the bm2dx module base</summary>
-        public int Sp = 0x69B4B4; /* 2026111100 */
+        public int Sp = 0x69B504; /* 2026121600 (2026111100: 0x69B4B4) */
         /// <summary>Saved copy: first song ID slot of DP</summary>
-        public int Dp = 0x69B648; /* 2026111100: Sp + 0x194 (the header int32 of DP in between) */
+        public int Dp = 0x69B698; /* 2026121600: Sp + 0x194 (the header int32 of DP in between) */
         /// <summary>Saved copy: slots per play side (the folder holds up to this many songs)</summary>
         public int Slots = 100;
     }

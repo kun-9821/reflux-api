@@ -215,7 +215,7 @@ curl -X PUT "$A/outputs" -d '{"marquee":true,"playState":true}'
 | `grade` | 段位 | exe | ID（0 = 七級 … 18 = 皆伝）・名前・画像名 |
 | `pref` | 都道府県・エリア | exe | ID・名前（ゲームの中の文字列）・画像名・表の番号 |
 | `graphTarget` | スコアグラフのターゲット | exe | ID・名前・画像名 |
-| `folder` | 選曲画面のフォルダ | exe | No・名前（推定）・種別・画像名・ボイス番号（170件） |
+| `folder` | 選曲画面のフォルダ | exe | No・名前（推定）・種別・画像名・ボイス番号（171件。2026121600 で楽曲パックが1つ増えた） |
 | `unlockType` | 解禁種別 | reflux | ID・名前・内容 |
 | `option` | オプション | reflux | 種類・layout の項目・値・名前 |
 | `endState` | プレーの終わり方 | reflux | 値（judgeData +0x48 / +0x4C）・意味 |
@@ -297,7 +297,7 @@ curl -X PUT "$A/outputs" -d '{"marquee":true,"playState":true}'
 - `clearRate` は SP・DP の木をたどった結果。`songs=12023,25094` でその曲の値だけ返す
 - `rival` は SP・DP のライバル一覧（`songs=25094` でその曲のライバルのスコアも）
 
-`layout.json` の形式と初期値（INFINITAS `P2D:J:B:A:2026101400` 用）。どの構造体も、オフセット（`offsets.txt`）が指す位置からの相対位置:
+`layout.json` の形式と初期値（INFINITAS `P2D:J:B:A:2026121600` 用）。どの構造体も、オフセット（`offsets.txt`）が指す位置からの相対位置:
 
 ```json
 {
@@ -321,7 +321,7 @@ curl -X PUT "$A/outputs" -d '{"marquee":true,"playState":true}'
     "p2Pgreat": "0x14", "p2Great": "0x18", "p2Good": "0x1C", "p2Bad": "0x20", "p2Poor": "0x24",
     "p1ComboBreak": "0x28", "p2ComboBreak": "0x2C", "p1Fast": "0x30", "p2Fast": "0x34",
     "p1Slow": "0x38", "p2Slow": "0x3C", "p1MeasureEnd": "0x40", "p2MeasureEnd": "0x44",
-    "p1Gauge": "0x134", "p2Gauge": "0x138"
+    "p1Gauge": "0x174", "p2Gauge": "0x178"
   },
   "settings": {
     "style": "0x0", "gauge": "0x4", "assist": "0x8", "flip": "0xC", "range": "0x10",
@@ -334,14 +334,14 @@ curl -X PUT "$A/outputs" -d '{"marquee":true,"playState":true}'
     "nodeSize": "0x30", "left": "0x0", "parent": "0x8", "right": "0x10", "isNil": "0x19", "song": "0x1C", "difficulty": "0x20", "rate": "0x24"
   },
   "rival": { "spData": "0x25D1FC0", "dpData": "0x25D1FC8", "begin": "0x0", "end": "0x8" },
-  "player": { "infinitasId": "0x25D1ED4", "profile": "0x699D40", "profileDjName": "0xE" },
-  "reading": { "vector": "0x2909728", "entrySize": "0x88", "id": "0x0", "artistReading": "0x8", "titleReading": "0x28", "searchKey": "0x48", "artistKey": "0x68",
+  "player": { "infinitasId": "0x25D1ED4", "profile": "0x699D90", "profileDjName": "0xE" },
+  "reading": { "vector": "0x2909838", "entrySize": "0x88", "id": "0x0", "artistReading": "0x8", "titleReading": "0x28", "searchKey": "0x48", "artistKey": "0x68",
     "stringLength": "0x10", "stringCapacity": "0x18" },
-  "favorite": { "object": "0x25DB3E8", "mapList": "0x10", "mapKey": "0x10", "setList": "0x20", "setId": "0x10", "sp": "0x69B4B4", "dp": "0x69B648", "slots": "0x64" },
-  "masters": { "difficulty": "0x527AB8", "difficultyCount": "0x5", "lamp": "0x5A9FB0", "lampCount": "0x8", "grade": "0x52E7F0", "gradeCount": "0x13",
-    "playSide": "0x52E888", "playSideCount": "0x3", "graphTarget": "0x52E8A0", "graphTargetCount": "0x14",
-    "pref": "0x6EB968", "prefCount": "0x36", "prefEntrySize": "0x18", "prefName": "0x0", "prefImage": "0x8", "prefId": "0x10",
-    "folder": "0x6954C0", "folderCount": "0xAA", "folderEntrySize": "0x38", "folderKind": "0x0", "folderGroupImage": "0x10",
+  "favorite": { "object": "0x25DB3E8", "mapList": "0x10", "mapKey": "0x10", "setList": "0x20", "setId": "0x10", "sp": "0x69B504", "dp": "0x69B698", "slots": "0x64" },
+  "masters": { "difficulty": "0x527AB8", "difficultyCount": "0x5", "lamp": "0x5AA1D0", "lampCount": "0x8", "grade": "0x52E820", "gradeCount": "0x13",
+    "playSide": "0x52E9C8", "playSideCount": "0x3", "graphTarget": "0x52E8D0", "graphTargetCount": "0x14",
+    "pref": "0x6EB9B8", "prefCount": "0x36", "prefEntrySize": "0x18", "prefName": "0x0", "prefImage": "0x8", "prefId": "0x10",
+    "folder": "0x6954D0", "folderCount": "0xAB", "folderEntrySize": "0x38", "folderKind": "0x0", "folderGroupImage": "0x10",
     "folderImage": "0x18", "folderImage2": "0x20", "folderImage3": "0x28", "folderVoice": "0x30" }
 }
 ```

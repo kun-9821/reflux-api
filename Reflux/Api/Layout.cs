@@ -133,9 +133,9 @@ namespace Reflux.Api
         /// </summary>
         public int P1EndState = 0x48;
         public int P2EndState = 0x4C;
-        /// <summary>Gauge percent</summary>
-        public int P1Gauge = 0x134;
-        public int P2Gauge = 0x138;
+        /// <summary>Gauge percent (2026121600; 0x134 / 0x138 until 2026111100)</summary>
+        public int P1Gauge = 0x174;
+        public int P2Gauge = 0x178;
     }
 
     /// <summary>Play options (offsets.txt playSettings), int32 fields for the P1 side, P2 side values are at + p2Offset</summary>
@@ -227,7 +227,7 @@ namespace Reflux.Api
         /// INFINITAS ID (13 characters + NUL), then the DJ NAME (ASCII, up to 6 characters, NUL padded). The DJ NAME is used only when
         /// the copy matches the ID above
         /// </summary>
-        public int Profile = 0x699D40;
+        public int Profile = 0x699D90; /* 2026121600 (2026111100: 0x699D40) */
         public int ProfileDjName = 0xE;
     }
 

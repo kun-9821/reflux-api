@@ -17,27 +17,27 @@ namespace Reflux.Api
         public int Difficulty = 0x527AB8;
         public int DifficultyCount = 5;
         /// <summary>Pointers to image names: clear lamps (clear_noplay ..), 8</summary>
-        public int Lamp = 0x5A9FB0; /* 2026101400: 0x5A8F40 */
+        public int Lamp = 0x5AA1D0; /* 2026121600 (2026111100: 0x5A9FB0, 2026101400: 0x5A8F40) */
         public int LampCount = 8;
         /// <summary>Pointers to image names: dan grades (gr_d_7kyu ..), 19</summary>
-        public int Grade = 0x52E7F0;
+        public int Grade = 0x52E820; /* 2026121600 (before: 0x52E7F0) */
         public int GradeCount = 19;
         /// <summary>Pointers to image names: play side (spd2_p1, spd2_p2, spd2_dp), 3</summary>
-        public int PlaySide = 0x52E888;
+        public int PlaySide = 0x52E9C8; /* 2026121600 (before: 0x52E888) */
         public int PlaySideCount = 3;
         /// <summary>Pointers to image names: score graph targets (gr_gt_jiko ..), 20</summary>
-        public int GraphTarget = 0x52E8A0;
+        public int GraphTarget = 0x52E8D0; /* 2026121600 (before: 0x52E8A0) */
         public int GraphTargetCount = 20;
         /// <summary>Prefectures: entrySize bytes each, pointer to the Shift-JIS name, pointer to the image name, id (s64)</summary>
-        public int Pref = 0x6EB968; /* 2026101400: 0x6EA958 */
+        public int Pref = 0x6EB9B8; /* 2026121600 (2026111100: 0x6EB968, 2026101400: 0x6EA958) */
         public int PrefCount = 54;
         public int PrefEntrySize = 0x18;
         public int PrefName = 0x0;
         public int PrefImage = 0x8;
         public int PrefId = 0x10;
         /// <summary>Song select folders: entrySize bytes each, kind (u32), pointers to image names, category voice (u64)</summary>
-        public int Folder = 0x6954C0; /* 2026101400: 0x6944B0 */
-        public int FolderCount = 170;
+        public int Folder = 0x6954D0; /* 2026121600 (2026111100: 0x6954C0, 2026101400: 0x6944B0) */
+        public int FolderCount = 171; /* 2026121600: a song pack folder was added (170 before) */
         public int FolderEntrySize = 0x38;
         public int FolderKind = 0x0;
         public int FolderGroupImage = 0x10;
