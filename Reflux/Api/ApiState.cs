@@ -51,6 +51,11 @@ namespace Reflux.Api
         public string InfinitasId { get; set; }
         /// <summary>DJ NAME of the logged-in player, null until read (the game loads the profile a little after the login)</summary>
         public string DjName { get; set; }
+        /// <summary>The player's prefecture (pref_id, 1-47 = JIS code), null until read</summary>
+        public int? PrefId { get; set; }
+        /// <summary>The player's SP / DP dan grades (grade_id: 0 = 7th kyu .. 7 = 1st dan .. 16 = 10th dan, 17 = chuden, 18 = kaiden, -1 = none), null until read</summary>
+        public int? GradeSp { get; set; }
+        public int? GradeDp { get; set; }
         /// <summary>False if play state marker wasn't found, play results can't be recorded then</summary>
         public bool PlayStateDetection { get; set; }
         /// <summary>songSelect / playing / resultScreen, null when not attached</summary>
@@ -196,6 +201,9 @@ namespace Reflux.Api
                     status.GameVersion = null;
                     status.InfinitasId = null;
                     status.DjName = null;
+                    status.PrefId = null;
+                    status.GradeSp = null;
+                    status.GradeDp = null;
                     status.GameState = null;
                     dataWarnings.Clear();
                     status.DataWarnings = new List<string>();
@@ -256,23 +264,34 @@ namespace Reflux.Api
             CoreSettings.MarkTrackerChanged(); /* Write tracker.tsv once after attaching, whatever the mode */
             lock (sync) { rivalsLoaded = false; readyAt = DateTime.UtcNow; } /* Read rivals again after (re)attaching */
             var infinitasId = Player.ReadInfinitasId(); /* The pass can be switched between INFINITAS starts */
-            var djName = Player.ReadDjName(infinitasId);
-            lock (sync) { status.InfinitasId = infinitasId; status.DjName = djName; }
+            var profile = Player.ReadProfile(infinitasId);
+            lock (sync) { status.InfinitasId = infinitasId; SetProfile(profile); }
             if (infinitasId != null) { PlayLog.ImportSessionsOnce(infinitasId); }
             SetGameState(GameState.songSelect); /* The main loop starts from songSelect and only reports changes */
             SetAttachState(AttachState.Ready, playStateDetection ? null : "Play state marker not found, play results are not recorded");
         }
-        /// <summary>The DJ NAME when it wasn't there at attach time (the profile is loaded after the login)</summary>
-        static void RetryDjName()
+        /// <summary>Under sync: the profile values of the status (all null when the profile wasn't read)</summary>
+        static void SetProfile(Player.Profile p)
+        {
+            status.DjName = p?.DjName;
+            status.PrefId = p?.PrefId;
+            status.GradeSp = p?.GradeSp;
+            status.GradeDp = p?.GradeDp;
+        }
+        /// <summary>
+        /// The profile again on every return to song select: it isn't there yet right after the login, and the dan grades change
+        /// after a dan course. A failed read keeps what was read before
+        /// </summary>
+        static void RefreshProfile()
         {
             string id;
             lock (sync)
             {
-                if (status.DjName != null || status.InfinitasId == null) { return; }
+                if (status.InfinitasId == null) { return; }
                 id = status.InfinitasId;
             }
-            var name = Player.ReadDjName(id);
-            if (name != null) { lock (sync) { status.DjName = name; } }
+            var p = Player.ReadProfile(id);
+            if (p != null) { lock (sync) { SetProfile(p); } }
         }
 
         public static void SetGameState(GameState state)
@@ -313,7 +332,7 @@ namespace Reflux.Api
                 ClearRates.Refresh(); /* Server statistics may have been updated while playing */
                 Favorites.Refresh();
                 Plugins.PluginHost.RaiseSongSelect();
-                RetryDjName();
+                RefreshProfile();
                 if (SongReadings.ShouldRetry()) { PublishSongs(); } /* The reading table wasn't there yet when the songs were published */
                 bool loaded;
                 lock (sync) { loaded = rivalsLoaded; }

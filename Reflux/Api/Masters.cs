@@ -272,11 +272,12 @@ namespace Reflux.Api
             result.Add(lamp);
 
             /* Dan grades */
-            var grade = Table("grade", "段位", l.Grade, "SP・DP 共通の番号（pdata の grade_id_sp / grade_id_dp、ライバルの段位）。-1 = なし（推定）",
+            var grade = Table("grade", "段位", l.Grade, "SP・DP 共通の番号（pdata の grade_id_sp / grade_id_dp、自分のプロフィール（/api/status の gradeSp / gradeDp）、ライバルの段位）。-1 = なし",
                 C("id", "ID", true), C("name", "名前"), C("image", "画像名"));
             if (error == null)
             {
                 var images = Images(l.Grade, l.GradeCount);
+                grade.Rows.Add(new Dictionary<string, object> { ["id"] = -1, ["name"] = "なし", ["image"] = null }); /* Not in the game's table */
                 for (int i = 0; i < images.Count; i++)
                 {
                     grade.Rows.Add(new Dictionary<string, object> { ["id"] = i, ["name"] = GradeNames.GetValueOrDefault(images[i] ?? ""), ["image"] = images[i] });

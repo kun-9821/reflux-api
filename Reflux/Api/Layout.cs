@@ -229,6 +229,11 @@ namespace Reflux.Api
         /// </summary>
         public int Profile = 0x699D90; /* 2026121600 (2026111100: 0x699D40) */
         public int ProfileDjName = 0xE;
+        /// <summary>int32 prefecture id (pref_id, 1-47 = JIS code), checked 2026-12-21 on 2026121600</summary>
+        public int ProfilePref = 0x18;
+        /// <summary>int32 SP / DP dan grade ids (grade_id: 0 = 7th kyu .. 18 = kaiden, -1 = none), checked 2026-12-21 on 2026121600</summary>
+        public int ProfileGradeSp = 0x2C;
+        public int ProfileGradeDp = 0x30;
     }
 
     public class StructLayouts

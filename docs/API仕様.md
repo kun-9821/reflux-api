@@ -69,6 +69,8 @@
 | `gameVersion` / `offsetsVersion` | ゲームのバージョン / `offsets.txt` のバージョン（`P2D:J:B:A:yyyymmddnn`） |
 | `infinitasId` | ログイン中のプレイヤーの INFINITAS ID（`C` ＋ 12 桁。画面表示の `C-1234-5678-9012` のハイフン無し）。アタッチのたびに読む（e-amusement パスを切り替えると変わる）。読めなければ `null` |
 | `djName` | ログイン中のプレイヤーの DJ NAME（`layout.json` の `player.profile`。プロフィールの ID がログイン中の ID と一致するときだけ。ログイン直後はまだ無いことがあり、選曲画面に戻るたびに読み直す）。読めなければ `null` |
+| `prefId` | ログイン中のプレイヤーの都道府県（`pref_id`。1〜47 は JIS の都道府県コード。`/api/masters` の `pref`）。`djName` と同じプロフィールから読む（`player.profilePref`）。読めなければ `null`（custom.4 から） |
+| `gradeSp` / `gradeDp` | ログイン中のプレイヤーの SP / DP の段位（`grade_id`: 0 = 七級 … 6 = 一級、7 = 初段 … 16 = 十段、17 = 中伝、18 = 皆伝、-1 = なし。`/api/masters` の `grade`）。プロフィールから読み（`player.profileGradeSp` / `profileGradeDp`）、選曲画面に戻るたびに読み直す（段位認定の後に変わる）。読めなければ `null`（custom.4 から） |
 | `playStateDetection` | プレー中の判定用マーカーが見つかったか |
 | `gameState` | `starting` / `songSelect` / `playing` / `resultScreen`（アタッチするまでは `null`）。`starting` はアタッチ直後、ゲームがサーバーからデータを受け取り終わるまで（一番遅いライバルがそろうまで、最長2分）。`songSelect` は本家の名前のままで、タイトル・モード選択・選曲画面などのメニュー画面すべて（表示は「メニュー画面」） |
 | `currentChart` | `{songId, title, difficulty}`。選曲中・プレー中の譜面 |
@@ -125,7 +127,7 @@
 
 ### `GET /api/rivals` / `GET /api/rivals/scores`
 
-- rivals: `[{side, index, infinitasId, djName, prefId, gradeSp, gradeDp, charts}]`。`side` は `SP` / `DP`（ゲームでは SP と DP のライバルを別々に5人ずつ登録する。同じ人のこともある）、`index` は登録順（0〜）。`prefId`（都道府県、[INFINITAS動作.md](INFINITAS動作.md) の表）と `gradeSp` / `gradeDp`（段位、-1 = なし）は推定。`charts` はスコアのある譜面数
+- rivals: `[{side, index, infinitasId, djName, prefId, gradeSp, gradeDp, charts}]`。`side` は `SP` / `DP`（ゲームでは SP と DP のライバルを別々に5人ずつ登録する。同じ人のこともある）、`index` は登録順（0〜）。`prefId`（都道府県）と `gradeSp` / `gradeDp`（段位、-1 = なし。ライバル7人の段位で番号の対応を確認済み）の名前は `/api/masters` の `pref` / `grade`。`charts` はスコアのある譜面数
 - scores: `[{side, index, songId, difficulty, exScore, lamp}]`。プレーしていない譜面は含まない。`lamp` は `NP` 〜 `FC`（ゲームは PERFECT を保存しないので `PFC` は無い）。ミスカウントや判定の内訳は無い
 - ゲームは起動時にだけライバルを取得するので、コアは ready になったときに読む（両方読めるまで、選曲画面に戻るたびに読み直す）。ライバルを変えたら INFINITAS の再起動が必要
 
@@ -334,7 +336,7 @@ curl -X PUT "$A/outputs" -d '{"marquee":true,"playState":true}'
     "nodeSize": "0x30", "left": "0x0", "parent": "0x8", "right": "0x10", "isNil": "0x19", "song": "0x1C", "difficulty": "0x20", "rate": "0x24"
   },
   "rival": { "spData": "0x25D1FC0", "dpData": "0x25D1FC8", "begin": "0x0", "end": "0x8" },
-  "player": { "infinitasId": "0x25D1ED4", "profile": "0x699D90", "profileDjName": "0xE" },
+  "player": { "infinitasId": "0x25D1ED4", "profile": "0x699D90", "profileDjName": "0xE", "profilePref": "0x18", "profileGradeSp": "0x2C", "profileGradeDp": "0x30" },
   "reading": { "vector": "0x2909838", "entrySize": "0x88", "id": "0x0", "artistReading": "0x8", "titleReading": "0x28", "searchKey": "0x48", "artistKey": "0x68",
     "stringLength": "0x10", "stringCapacity": "0x18" },
   "favorite": { "object": "0x25DB3E8", "mapList": "0x10", "mapKey": "0x10", "setList": "0x20", "setId": "0x10", "sp": "0x69B504", "dp": "0x69B698", "slots": "0x64" },
@@ -357,7 +359,7 @@ curl -X PUT "$A/outputs" -d '{"marquee":true,"playState":true}'
 | `settings` | オプション。P2 側の値は `p2Offset` 先にある |
 | `clearRate` | 全国クリアレート。`spMap` / `dpMap` は **bm2dx のベースアドレスからの位置**で、そこにオブジェクト（仮想関数表 `0x1404E5D70`, head ノード, 件数）へのポインタがある。中身は MSVC の `std::map`（赤黒木）で、head の parent が根。ノードは left / parent / right、`isNil`（head なら 0 以外）、曲ID、譜面 0〜4（B〜L）、クリアレート × 100（無ければ -1） |
 | `rival` | ライバル。`spData` / `dpData` は **bm2dx のベースアドレスからの位置**で、そこに `GetRivalInfo` の応答（展開した KBin）を入れたバッファ `{begin, end}` へのポインタがある。バッファの中から `[長さ][人数]` に続く ID（`C` + 12桁）を探し、そこからビッグエンディアンで読む（`Api/Rivals.cs` の説明を参照）。1人分は ID・DJ NAME・店舗名（長さ付き文字列）、県・SP段位・DP段位、曲ごとに 52 バイト（曲ID、`00000014`、EX ×5、`00000014`、ランプ ×5） |
-| `player` | ログイン中のプレイヤー。`infinitasId` は **bm2dx のベースアドレスからの位置**で、`C` + 12桁の INFINITAS ID がある。直後はログイントークンなので、13文字より先は読まない。`profile` は bm2dx 内のプロフィール（INFINITAS ID の写し 13 文字 + NUL、`profileDjName` の位置に DJ NAME（ASCII、0 埋め））。2026111100 で見つけた（ゲームのバージョン文字列の後ろ） |
+| `player` | ログイン中のプレイヤー。`infinitasId` は **bm2dx のベースアドレスからの位置**で、`C` + 12桁の INFINITAS ID がある。直後はログイントークンなので、13文字より先は読まない。`profile` は bm2dx 内のプロフィール（INFINITAS ID の写し 13 文字 + NUL、`profileDjName` の位置に DJ NAME（ASCII、0 埋め）、`profilePref` に都道府県、`profileGradeSp` / `profileGradeDp` に段位（どれも int32））。2026111100 で見つけた（ゲームのバージョン文字列の後ろ） |
 | `favorite` | お気に入り。**今の状態**: bm2dx のベース + `object` にオブジェクトへのポインタ。オブジェクトの `mapList` に MSVC の `std::unordered_map`（プレースタイル 0 SP / 1 DP → 曲ID の `std::unordered_set`）の要素のリスト `{番兵ノード, 件数}`。ノードは `{next, prev, …}` の環状リストで、map のノードの `mapKey` にプレースタイル、`setList` に set の要素のリスト、set のノードの `setId` に曲ID（int32）。**保存用の写し**: `sp` / `dp` は **bm2dx のベースアドレスからの位置**で、曲ID（int32）が `slots` 個並ぶ（空きは -1）。それぞれ直前に int32 が1つあり（曲があると 1、無いと 0 だった）、DP の欄は SP の欄のすぐ後ろ。2026111100 で見つけた（`player.profile` の少し後ろ）。ゲームは曲ID を文字列として並べ替えて持つ |
 | `masters` | `/api/masters` の exe の表。位置は **bm2dx のベースアドレスからの位置**。`difficulty` など画像名の表は8バイトのポインタが件数分並ぶ。`pref` / `folder` は1件 `*EntrySize` バイトで、各項目の位置を指定する。探し方は `docs/INFINITAS動作.md` の「定数」。`GET /api/layout/preview?struct=masters` で試せる |
 | `gameState` | `judgeData + markerSearchStart` から `markerSearchLength` バイトの中で、10000 を超える値が8バイト間隔で3つ並ぶ所を探し、2つ目から `markerFromMagic` 先をプレー中マーカー（0 以外でプレー中）にする。選曲画面マーカーは `playSettings + songSelectMarker`（1 で選曲画面。プレー後にだけ見る） |

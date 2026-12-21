@@ -158,11 +158,20 @@ namespace Reflux.Api
 
         static readonly Regex DjNamePattern = new Regex(@"^[\x21-\x7E]{1,8}$");
 
+        /// <summary>The logged-in player's profile: DJ NAME, prefecture and dan grades (null when a value doesn't look right)</summary>
+        public class Profile
+        {
+            public string DjName;
+            public int? PrefId;
+            public int? GradeSp;
+            public int? GradeDp;
+        }
+
         /// <summary>
-        /// DJ NAME of the logged-in player from the profile (PlayerLayout.Profile), null when the profile isn't the player's
+        /// The profile of the logged-in player (PlayerLayout.Profile), null when the profile isn't the player's
         /// (not loaded yet, or the layout moved). Main loop thread only
         /// </summary>
-        public static string ReadDjName(string infinitasId)
+        public static Profile ReadProfile(string infinitasId)
         {
             if (infinitasId == null) { return null; }
             try
@@ -176,11 +185,23 @@ namespace Reflux.Api
                 var raw = Utils.ReadRaw(moduleBase + p.Profile + p.ProfileDjName, 8);
                 int n = Array.IndexOf(raw, (byte)0);
                 var name = Encoding.ASCII.GetString(raw, 0, n < 0 ? raw.Length : n);
-                return DjNamePattern.IsMatch(name) ? name : null;
+                if (!DjNamePattern.IsMatch(name)) { return null; }
+                int? Int(int offset, int min, int max)
+                {
+                    int v = BitConverter.ToInt32(Utils.ReadRaw(moduleBase + p.Profile + offset, 4), 0);
+                    return v >= min && v <= max ? v : (int?)null;
+                }
+                return new Profile
+                {
+                    DjName = name,
+                    PrefId = Int(p.ProfilePref, 0, 53),
+                    GradeSp = Int(p.ProfileGradeSp, -1, 18),
+                    GradeDp = Int(p.ProfileGradeDp, -1, 18),
+                };
             }
             catch (Exception e)
             {
-                Utils.Except(e, "PlayerDjName");
+                Utils.Except(e, "PlayerProfile");
                 return null;
             }
         }
