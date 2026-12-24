@@ -63,20 +63,39 @@ namespace RefluxAPIManager
 
         public void Dispose() => Close();
 
+        static bool IsLost(int code) => code == SharpDX.DXGI.ResultCode.AccessLost.Result.Code;
+
+        static bool IsLost(SharpDX.SharpDXException e) => IsLost(e.ResultCode.Code);
+
+        /// <summary>Opens the duplication again; false while that isn't possible yet (in the middle of a mode change)</summary>
+        bool Reopen(ref string lastError)
+        {
+            try { Open(); return true; }
+            catch (Exception e) { Close(); lastError = "reopen failed: " + e.Message; return false; }
+        }
+
         /// <summary>
-        /// The next frame the game presented (waits up to about 3 s), or null with the reason. Reopens the duplication once when
-        /// it was lost (display mode change, a secure desktop such as UAC).
+        /// The next frame the game presented (waits up to about 3 s), or null with the reason. Reopens the duplication when it
+        /// was lost (fullscreen switch, display mode or refresh rate change, a secure desktop such as UAC), wherever that shows:
+        /// acquiring the frame, copying it or releasing it.
         /// </summary>
         public Bitmap Next(out string reason)
         {
+            string lastError = null;
             for (int tries = 0; tries < 6; tries++)
             {
-                var r = dup.TryAcquireNextFrame(500, out var info, out Resource resource);
+                if (dup == null && !Reopen(ref lastError)) { System.Threading.Thread.Sleep(500); continue; }
+                SharpDX.Result r;
+                OutputDuplicateFrameInformation info;
+                Resource resource;
+                try { r = dup.TryAcquireNextFrame(500, out info, out resource); }
+                catch (SharpDX.SharpDXException e) when (IsLost(e)) { lastError = "access lost"; Reopen(ref lastError); continue; }
                 if (r.Failure)
                 {
-                    if (r.Code == SharpDX.DXGI.ResultCode.AccessLost.Result.Code) { Open(); }
+                    if (IsLost(r.Code)) { lastError = "access lost"; Reopen(ref lastError); }
                     continue;
                 }
+                bool lost = false;
                 try
                 {
                     if (info.LastPresentTime == 0) { continue; } /* Only a mouse update */
@@ -110,13 +129,16 @@ namespace RefluxAPIManager
                     }
                     finally { context.UnmapSubresource(staging, 0); }
                 }
+                catch (SharpDX.SharpDXException e) when (IsLost(e)) { lost = true; }
                 finally
                 {
                     resource?.Dispose();
-                    dup.ReleaseFrame();
+                    try { dup.ReleaseFrame(); }
+                    catch (SharpDX.SharpDXException e) when (IsLost(e)) { lost = true; } /* A frame already copied is still returned; the next call reopens */
                 }
+                if (lost) { lastError = "access lost"; Reopen(ref lastError); }
             }
-            reason = "no frame";
+            reason = lastError != null ? "no frame (" + lastError + ")" : "no frame";
             return null;
         }
 
