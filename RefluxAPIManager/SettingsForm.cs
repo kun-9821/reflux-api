@@ -132,7 +132,7 @@ namespace RefluxAPIManager
                            "\n下のチェックは FAILED・途中落ち・自分で閉じたプレーにも効きます（DOUBLE BATTLE・H-RANDOM は対象外）。" };
                 g.Controls.Add(kindNote); g.SetColumnSpan(kindNote, 2);
                 var shotNote = new Label { AutoSize = true, ForeColor = SystemColors.GrayText, MaximumSize = new Size(520, 0),
-                    Text = "リザルト画面が出たら撮り続け、左の成績パネルの演出が止まった1枚を残します（止まらないまま画面を抜けたときは、抜ける直前の1枚）。" +
+                    Text = "リザルト画面が出たら撮り続け、画面を抜ける直前の、左の成績パネルの演出が止まった1枚を残します（少し待ってから抜ければ、左上の BIT のダイアログが消えた1枚になります）。" +
                            "Reflux のフォルダの screenshots に、プレーの記録と同じ日時・曲・譜面の名前で保存します。クライアントから見られます。" +
                            "\n設定ファイル: " + ManagerSettings.FilePath };
                 g.Controls.Add(shotNote); g.SetColumnSpan(shotNote, 2);

@@ -67,7 +67,8 @@ namespace RefluxAPIManager
     /// CLEAR over the middle) for 1.5-2 s and stays still apart from the background. Leaving it brings a blue INFINITAS screen
     /// that the core still reports as the result screen for a moment. How long each part takes varies, so instead of waiting a
     /// fixed time the monitor takes a frame every 0.15 s, compares it with the frame of 0.3 s before and keeps:
-    ///  - the first frame after the score panel on the left and the middle both stopped changing for 0.3 s (thresholds tuned on
+    ///  - the last frame, before the player leaves or the time is up, after the score panel on the left and the middle both
+    ///    stopped changing for 0.3 s (the latest one: the BIT dialog over the top left goes away if the player waits; thresholds tuned on
     ///    frames 0.3 s apart); the background keeps moving all the time, so only those parts are compared
     ///  - when the player left before that: the last frame where the panel was still, else the result frame that changed least
     /// A frame counts as the result screen when enough of the panel area is the gray of its boxes (0.14-0.29 on result screens,
@@ -293,11 +294,13 @@ namespace RefluxAPIManager
                         /* Still since the frame compared with: the old rule (two still frames 0.3 s apart) is still for 0.3 s here */
                         if (panelStill && dMiddle >= 0 && dMiddle < StillBelow) { if (stillSince < 0) { stillSince = history[refAt].ms; } }
                         else { stillSince = -1; }
-                        if (picked == null && stillSince >= 0 && ms - stillSince >= CompareMs + StillForMs - FrameIntervalMs / 3)
+                        /* Settled: keep the latest settled frame until the player leaves (or the time is up), so that a player who
+                           waits gets a frame without the BIT dialog the game shows over the top left at first */
+                        if (stillSince >= 0 && ms - stillSince >= CompareMs + StillForMs - FrameIntervalMs / 3)
                         {
+                            picked?.Dispose();
                             picked = (Bitmap)bmp.Clone();
                             pickedHow = $"frame {n - 1} at +{ms}ms, still for {ms - stillSince}ms";
-                            if (!keep) { bmp.Dispose(); break; } /* The burst goes on only to keep frames for tuning */
                         }
                         history.Add((ms, panel, middle));
                         history.RemoveAll(h => h.ms < ms - CompareMs - FrameIntervalMs);
