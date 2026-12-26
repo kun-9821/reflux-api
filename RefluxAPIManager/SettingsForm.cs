@@ -37,6 +37,7 @@ namespace RefluxAPIManager
         readonly CheckBox chkSongInfo = new CheckBox { Text = "title.txt・artist.txt など（曲情報）", AutoSize = true };
         readonly Label lblOutputs = new Label { AutoSize = true, ForeColor = SystemColors.GrayText, MaximumSize = new Size(520, 0) };
         readonly CheckBox chkShot = new CheckBox { Text = "リザルト画面でスクリーンショットを撮る", AutoSize = true };
+        readonly CheckBox chkShotImproved = new CheckBox { Text = "自己ベストを更新したリザルトは、上のチェックに関係なく保存する", AutoSize = true, Margin = new Padding(3, 6, 3, 3) };
         readonly NumericUpDown numShotMax = new NumericUpDown { Minimum = 3, Maximum = 30, DecimalPlaces = 0, Increment = 1, Width = 70 };
         readonly ComboBox cbShotFormat = Combo(220);
         readonly ComboBox cbShotPngLevel = Combo(300);
@@ -121,10 +122,14 @@ namespace RefluxAPIManager
                 Row(g, "JPEG の品質（50〜100）", numShotJpegQuality);
                 var kinds = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, Margin = Padding.Empty };
                 kinds.Controls.AddRange(chkShotKinds);
-                Row(g, "保存するリザルト", kinds);
+                var kindsBox = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+                kindsBox.Controls.Add(kinds);
+                kindsBox.Controls.Add(chkShotImproved);
+                Row(g, "保存するリザルト", kindsBox);
                 var kindNote = new Label { AutoSize = true, ForeColor = SystemColors.GrayText, MaximumSize = new Size(520, 0),
                     Text = "自己ベスト更新は、クリアランプ・EXスコア・ミスカウントのどれかがプレー前のゲームの自己ベストより良くなったもの（DJ LEVEL は EX スコアに含まれる）。" +
-                           "段位ゲージの完走はクリアに入れ、EXスコアとミスカウントで比べます。" };
+                           "段位ゲージの完走はクリアに入れ、EXスコアとミスカウントで比べます。" +
+                           "\n下のチェックは FAILED・途中落ち・自分で閉じたプレーにも効きます（DOUBLE BATTLE・H-RANDOM は対象外）。" };
                 g.Controls.Add(kindNote); g.SetColumnSpan(kindNote, 2);
                 var shotNote = new Label { AutoSize = true, ForeColor = SystemColors.GrayText, MaximumSize = new Size(520, 0),
                     Text = "リザルト画面が出たら撮り続け、左の成績パネルの演出が止まった1枚を残します（止まらないまま画面を抜けたときは、抜ける直前の1枚）。" +
@@ -238,6 +243,7 @@ namespace RefluxAPIManager
             Select(cbShotPngLevel, ScreenshotSettings.PngLevel);
             numShotJpegQuality.Value = ScreenshotSettings.JpegQuality;
             foreach (var c in chkShotKinds) { c.Checked = ScreenshotSettings.Keep((string)c.Tag); }
+            chkShotImproved.Checked = ScreenshotSettings.KeepImproved;
 
             loadedConfig = null;
             loadedConfigPath = RefluxFolder.ConfigPath;
@@ -366,10 +372,11 @@ namespace RefluxAPIManager
                 int shotQuality = (int)numShotJpegQuality.Value;
                 bool shotChanged = chkShot.Checked != ScreenshotSettings.Enabled || shotMax != ScreenshotSettings.MaxBurstMs || shotJpeg != ScreenshotSettings.Jpeg ||
                     shotLevel != ScreenshotSettings.PngLevel || shotQuality != ScreenshotSettings.JpegQuality ||
-                    chkShotKinds.Any(c => c.Checked != ScreenshotSettings.Keep((string)c.Tag));
+                    chkShotKinds.Any(c => c.Checked != ScreenshotSettings.Keep((string)c.Tag)) || chkShotImproved.Checked != ScreenshotSettings.KeepImproved;
                 if (shotChanged)
                 {
                     foreach (var c in chkShotKinds) { ScreenshotSettings.SetKeep((string)c.Tag, c.Checked); }
+                    ScreenshotSettings.KeepImproved = chkShotImproved.Checked;
                     ScreenshotSettings.Enabled = chkShot.Checked;
                     ScreenshotSettings.MaxBurstMs = shotMax;
                     ScreenshotSettings.Jpeg = shotJpeg;

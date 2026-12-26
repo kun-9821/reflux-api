@@ -106,6 +106,7 @@
 - `misscount` はミスカウントが有効なプレーだけ（途中終了などは `null`）。曲情報だけで判定の無い記録（プレーデータが読めなかったとき）は入れない
 - `prevLamp` / `prevExScore` / `prevMissCount`: そのプレーの直前の、ゲームが保存していた自己ベスト（ランプは `lamp` と同じ略号、ミスは無ければ `null`）。選曲画面に戻るたびにゲームの自己ベストのハッシュマップ（`PlayCounts`）から読み直した値に、それ以降に記録したプレー（クイックリトライ）を足したもの。`tracker.db` は使わない（ランプがゲームとの最大値で、プレイヤー別でもないため）。ログイン中のプレイヤーの値。ゲームはランプ PERFECT を保存しないので、PFC の後も `FC`。ハッシュマップが読めないときと、この項目を入れる前（2026-10-31 より前）の記録・`sessionTsv` には無い
 - `resultKind`（2026-11-15 から）: リザルトの区分。モニターがリザルト画像を残すかどうかをこれで決める（`Api/ResultKind.cs`）。`/api/latest` にも付く。`first` = 完走・クリアで、その譜面の記録が無かった（直前の自己ベストが NO PLAY・EX 0）、`pb` / `nopb` = 完走・クリアで、直前の自己ベスト（`prevLamp` 等）よりクリアランプ・EX スコア・ミスカウントのどれかが良くなった／ならなかった（DJ LEVEL は EX スコアに含まれる。PERFECT は FC と同じ。段位ゲージの完走＝ランプ NO PLAY で途中終了でないものはクリアに入れ、EX とミスだけ比べる。直前の自己ベストが分からないプレーと DOUBLE BATTLE・H-RANDOM は `pb`）、`failed` = 完走・FAILED、`dead` = ゲージが尽きて途中で終わった、`quit` = 自分で閉じた、`idle` = 50ノーツ以上続けて叩かずに落ちた（どのゲージでも）。`dead` / `quit` / `idle` は判定データの各側の終わり方（`layout.json` の `judge.p1EndState` / `p2EndState`、judgeData +0x48 / +0x4C。2026111100 で確認: 0 = 完走、1 = プレーしていない側、2 = ゲージが尽きた、3 = 放置で落ちた、5 = 閉じた（両側とも））で見分ける（ゲージ残量はどちらも 0 で記録されるので使えない）。どちらの値も無ければ、ゲージで決める（HARD・EX HARD・段位 = `dead`、それ以外 = `quit`）
+- `improved`（2026-12-26 から）: `"true"` / `"false"`。区分に関係なく、直前の自己ベスト（`prevLamp` 等）よりクリアランプ・EX スコア・ミスカウントのどれかが良くなったか（PERFECT は FC と同じ。段位ゲージのランプ NO PLAY は上がったことにならない）。FAILED・途中終了のプレーも比べる（ゲームが EX スコアとランプを自己ベストに残すため）。直前の自己ベストが分からないプレーは `"true"`、DOUBLE BATTLE・H-RANDOM（ゲームが残さないプレー）には付かない。`/api/latest` にも付く。モニターは設定でオンなら、区分がオフでもこれが true のリザルト画像を残す
 - `endmeasure` / `endnote`（2026-11-18 から）: 途中で終わったプレーにだけ付く。リザルト画面の MEASURE（判定データ +0x40 / +0x44 の各側の大きいほう、本家の `P1MeasureEnd`）と DEAD（PG＋GR＋GD＋コンボブレイク＝通過したノーツ数。SOLID WYVERN SPL で DEAD 1985 / MEASURE 73 と一致）
 - `gaugestart`（2026-11-28 から）: プレーが始まったときのゲージ %（プレー中になった最初の監視で読む。ノーマルゲージは 22、HARD 系は 100、段位ゲージは選んだ開始 %）
 - `gauge` の SPECIAL GAUGE（2026-11-28 から、プレミアムのオプション）: 段位ゲージは `DAN 70%`（開始 %）、浸食ゲージは `EROSION`（レベルは分からない）。ゲームは SPECIAL GAUGE を使うとゲージのオプションを OFF にするので、OFF なのに開始が 22% でないプレーを SPECIAL GAUGE とし、100% 未満（10 の倍数）なら段位、100% なら浸食とする（`Api/SpecialOptions.cs`）。段位・浸食ともフルコンボならゲームは FULLCOMBO CLEAR を残し、それ以外はランプが NO PLAY のまま（段位ゲージで完走すればミスカウントは残る。浸食ゲージで落ちたプレーは EX スコアも 0）
@@ -122,7 +123,7 @@
 - `GET /api/screenshots`: `[{key, file, size, savedAt}]`
 - `GET /api/screenshot?key=...`: 画像そのもの。`key` の形が違えば `400`、無ければ `404`
 - `DELETE /api/screenshot?key=...`（2026-11-15 から）: その `key` の画像を拡張子に関係なくすべて消す。`200 {deleted: [ファイル名]}`、`key` の形が違えば `400`、無ければ `404`。クライアントの「リザルト画像を削除」が使う
-- どのリザルトを残すかはモニターの設定（「保存するリザルト」、`resultKind` ごと＋記録が取れなかったもの。Reflux API Manager の `RefluxAPIManager.json` の `ScreenshotKeep`）。初期値は first・pb・failed・dead がオン、nopb・quit・idle・unrecorded がオフ。オフの区分は撮ったあと記録を見て捨てる（`capture.log` に `not saved`）
+- どのリザルトを残すかはモニターの設定（「保存するリザルト」、`resultKind` ごと＋記録が取れなかったもの。Reflux API Manager の `RefluxAPIManager.json` の `ScreenshotKeep`）。初期値は first・pb・failed・dead がオン、nopb・quit・idle・unrecorded がオフ。オフの区分は撮ったあと記録を見て捨てる（`capture.log` に `not saved`）。ただしモニターの「自己ベストを更新したリザルトは、上のチェックに関係なく保存する」（`ScreenshotKeepImproved`、初期値オフ）がオンなら、`improved` が true のプレーは区分がオフでも残す
 - 拡張子は `.png` / `.jpg` / `.jpeg` で、同じ `key` が複数あればこの順に先のものを使う（クライアントの手元の `screenshots/` も同じ順）。`Content-Type` は拡張子ではなく中身（先頭のシグネチャ）で決めるので、外部で PNG ⇔ JPEG に変換して拡張子が合わなくても返せる。チェックサムなどは持たず、ファイル名だけで結びつける
 
 ### `GET /api/rivals` / `GET /api/rivals/scores`

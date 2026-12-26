@@ -39,6 +39,8 @@ namespace RefluxAPIManager
         [DataMember(Order = 15)] public Dictionary<string, bool> ScreenshotKeep { get; set; }
         /// <summary>Tuning aid (file only): keep every frame of the burst in screenshots\burst\ with the differences in capture.log</summary>
         [DataMember(Order = 16, EmitDefaultValue = false)] public bool ScreenshotKeepBurst { get; set; }
+        /// <summary>Keep the screenshot of a play that raised the game's best (the core's "improved") even when its kind is off</summary>
+        [DataMember(Order = 17)] public bool ScreenshotKeepImproved { get; set; }
 
         public ManagerSettings() => SetDefaults();
 

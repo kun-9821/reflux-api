@@ -52,6 +52,9 @@ namespace RefluxAPIManager
         }
 
         public static void SetKeep(string kind, bool keep) => S.ScreenshotKeep[kind] = keep;
+
+        /// <summary>Keep the screenshot of a play that raised the game's best whatever its kind (off by default)</summary>
+        public static bool KeepImproved { get => S.ScreenshotKeepImproved; set => S.ScreenshotKeepImproved = value; }
     }
 
     /// <summary>
@@ -130,7 +133,7 @@ namespace RefluxAPIManager
             Log($"picked {bmp.Width}x{bmp.Height}: {how}, waiting for the play record");
 
             /* Reflux records the play a moment after the result screen appears: wait for it (up to 15 seconds) */
-            string key = null, kind = null;
+            string key = null, kind = null, improved = null;
             using (var api = new CoreApi())
             {
                 for (int i = 0; i < 15 && key == null; i++)
@@ -143,6 +146,7 @@ namespace RefluxAPIManager
                         {
                             key = KeyOf(latest);
                             latest.TryGetValue("resultKind", out kind); /* Missing from older cores: kept */
+                            latest.TryGetValue("improved", out improved); /* Missing from older cores and for plays the game doesn't keep */
                             lastPlayTimestamp = ts;
                             break;
                         }
@@ -158,8 +162,15 @@ namespace RefluxAPIManager
             }
             if (kind != null && !ScreenshotSettings.Keep(kind))
             {
-                Log($"{key}: not saved ({kind}, off in the settings)");
-                return;
+                if (ScreenshotSettings.KeepImproved && improved == "true")
+                {
+                    Log($"{key}: {kind} is off in the settings, saved as the best went up");
+                }
+                else
+                {
+                    Log($"{key}: not saved ({kind}, off in the settings)");
+                    return;
+                }
             }
 
             Directory.CreateDirectory(Folder);

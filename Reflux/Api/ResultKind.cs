@@ -15,6 +15,10 @@ namespace Reflux.Api
     /// 3 left unhit, 5 closed);
     /// when neither is there (layout moved), by the gauge: HARD / EX HARD / DAN = dead, others = quit.
     /// DOUBLE BATTLE / H-RANDOM plays (not kept by the game) and plays whose previous best is unknown count as pb when cleared.
+    ///
+    /// Apart from the kind, "improved" says whether the play raised the game's best, whatever the kind (FAILED and plays ended
+    /// before the end too: the game keeps their EX score and lamp). The monitor can keep those screenshots even when their kind
+    /// is off.
     /// </summary>
     static class ResultKind
     {
@@ -36,12 +40,26 @@ namespace Reflux.Api
             var lamp = play.Lamp == Lamp.PFC ? Lamp.FC : play.Lamp;
             if (lamp == Lamp.F) { return "failed"; }
             if (play.Unsaved || !prev.HasValue) { return "pb"; }
-            var (prevLamp, prevEx, prevMiss) = prev.Value;
+            var (prevLamp, prevEx, _) = prev.Value;
             if (prevLamp == Lamp.NP && prevEx == 0) { return "first"; }
-            bool dan = lamp == Lamp.NP;
-            bool up = (!dan && lamp > prevLamp) || play.ExScore > prevEx ||
-                      (missCount.HasValue && (!prevMiss.HasValue || missCount < prevMiss));
-            return up ? "pb" : "nopb";
+            return Improved(play, prev, missCount) == true ? "pb" : "nopb";
+        }
+
+        /// <summary>
+        /// Whether the play raised the game's best: clear lamp, EX score or miss count better than just before the play (PERFECT
+        /// as FULL COMBO; a DAN gauge play, lamp NO PLAY, compares only its EX score and miss count). True for a play on a chart
+        /// with no record (any lamp above NO PLAY or any EX score) and when the previous best is unknown; null for plays the game
+        /// doesn't keep (DOUBLE BATTLE / H-RANDOM)
+        /// </summary>
+        public static bool? Improved(PlayData play, (Lamp lamp, int exScore, int? missCount)? prev, int? missCount)
+        {
+            if (play.Unsaved) { return null; }
+            if (!prev.HasValue) { return true; }
+            var (prevLamp, prevEx, prevMiss) = prev.Value;
+            var lamp = play.Lamp == Lamp.PFC ? Lamp.FC : play.Lamp;
+            if (prevLamp == Lamp.PFC) { prevLamp = Lamp.FC; }
+            return lamp > prevLamp || play.ExScore > prevEx ||
+                   (missCount.HasValue && (!prevMiss.HasValue || missCount < prevMiss));
         }
     }
 }

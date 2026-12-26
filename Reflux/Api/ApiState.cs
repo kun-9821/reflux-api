@@ -517,6 +517,7 @@ namespace Reflux.Api
                     int? miss = play.MissCountValid ? (int)play.MissCount : (int?)null;
                     var prev = play.Unsaved ? null : PlayCounts.PrevBest(play.Chart.songid, play.Chart.difficulty.ToString());
                     form["resultKind"] = ResultKind.Of(play, prev, miss);
+                    if (ResultKind.Improved(play, prev, miss) is bool improved) { form["improved"] = improved ? "true" : "false"; }
                     if (play.PrematureEnd)
                     {
                         /* Where it ended, as the result screen's DEAD / MEASURE: the notes passed are PG + GR + GD + combo breaks (BAD and missed notes) */
