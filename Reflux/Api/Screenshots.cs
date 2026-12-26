@@ -12,10 +12,13 @@ namespace Reflux.Api
     /// Result screen screenshots taken by Reflux API Manager (RefluxAPIManager.exe, the tray tool next to Reflux.exe; the core can't take them when it runs as a service) in
     /// screenshots\, named after the play: &lt;play time UTC yyyyMMddTHHmmssZ&gt;_&lt;song id&gt;_&lt;difficulty&gt;.png|jpg|jpeg (the file name only; the format is read from the content).
     /// GET /api/screenshots lists them, GET /api/screenshot?key=... returns one, DELETE /api/screenshot?key=... removes one.
+    /// Screenshots of kinds of result the Manager's settings don't keep wait in screenshots\pending\ for a while (the Manager
+    /// removes them after it): POST /api/screenshot/keep?key=... moves one into screenshots\.
     /// </summary>
     static class Screenshots
     {
         const string Folder = "screenshots";
+        static readonly string PendingFolder = Path.Combine(Folder, "pending");
         static readonly Regex KeyPattern = new Regex(@"^\d{8}T\d{6}Z_(\d{5}_(SP|DP)[BNHAL]|unrecorded)$");
         static readonly string[] Extensions = { ".png", ".jpg", ".jpeg" };
 
@@ -58,6 +61,33 @@ namespace Reflux.Api
                 return;
             }
             ApiServer.Write(ctx, 404, JsonConvert.SerializeObject(new { error = "not_found", message = "no screenshot for " + key }));
+        }
+
+        /// <summary>POST /api/screenshot/keep?key=...: moves the screenshot of a play from screenshots\pending\ into screenshots\. 404 when it isn't there</summary>
+        public static void Keep(HttpListenerContext ctx)
+        {
+            var key = ctx.Request.QueryString["key"] ?? "";
+            if (!KeyPattern.IsMatch(key))
+            {
+                ApiServer.Write(ctx, 400, JsonConvert.SerializeObject(new { error = "bad_key", message = "key must look like 20261015T063424Z_28054_DPA" })); return;
+            }
+            foreach (var ext in Extensions)
+            {
+                if (File.Exists(Path.Combine(Folder, key + ext)))
+                {
+                    ApiServer.Write(ctx, 200, JsonConvert.SerializeObject(new { kept = key + ext, already = true })); return;
+                }
+            }
+            foreach (var ext in Extensions)
+            {
+                var path = Path.Combine(PendingFolder, key + ext);
+                if (!File.Exists(path)) { continue; }
+                File.Move(path, Path.Combine(Folder, key + ext));
+                Console.WriteLine($"[API] Screenshot kept from pending: {key + ext}");
+                ApiServer.Write(ctx, 200, JsonConvert.SerializeObject(new { kept = key + ext }));
+                return;
+            }
+            ApiServer.Write(ctx, 404, JsonConvert.SerializeObject(new { error = "not_found", message = "no pending screenshot for " + key }));
         }
 
         /// <summary>DELETE /api/screenshot?key=...: removes the screenshot of a play (every extension). 404 when there is none</summary>

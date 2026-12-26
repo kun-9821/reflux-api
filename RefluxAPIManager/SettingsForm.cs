@@ -42,6 +42,7 @@ namespace RefluxAPIManager
         readonly ComboBox cbShotFormat = Combo(220);
         readonly ComboBox cbShotPngLevel = Combo(300);
         readonly NumericUpDown numShotJpegQuality = new NumericUpDown { Minimum = 50, Maximum = 100, DecimalPlaces = 0, Increment = 1, Width = 70 };
+        readonly NumericUpDown numShotPendingDays = new NumericUpDown { Minimum = 0, Maximum = 30, DecimalPlaces = 0, Increment = 1, Width = 70 };
         /// <summary>One per ScreenshotSettings.Kinds: keep the screenshot of that kind of result</summary>
         readonly CheckBox[] chkShotKinds = ScreenshotSettings.Kinds.Select(k => new CheckBox { Text = k.label, AutoSize = true, Tag = k.kind }).ToArray();
         readonly ComboBox cbPoll = Combo(260), cbPlayPoll = Combo(260), cbResultPoll = Combo(260), cbUnlock = Combo(260), cbTracker = Combo(260), cbPriority = Combo(260), cbSession = Combo(260);
@@ -126,10 +127,13 @@ namespace RefluxAPIManager
                 kindsBox.Controls.Add(kinds);
                 kindsBox.Controls.Add(chkShotImproved);
                 Row(g, "保存するリザルト", kindsBox);
+                Row(g, "保存しないリザルトの保留（日、0 で保留しない）", numShotPendingDays);
                 var kindNote = new Label { AutoSize = true, ForeColor = SystemColors.GrayText, MaximumSize = new Size(520, 0),
                     Text = "自己ベスト更新は、クリアランプ・EXスコア・ミスカウントのどれかがプレー前のゲームの自己ベストより良くなったもの（DJ LEVEL は EX スコアに含まれる）。" +
                            "段位ゲージの完走はクリアに入れ、EXスコアとミスカウントで比べます。" +
-                           "\n下のチェックは FAILED・途中落ち・自分で閉じたプレーにも効きます（DOUBLE BATTLE・H-RANDOM は対象外）。" };
+                           "\n下のチェックは FAILED・途中落ち・自分で閉じたプレーにも効きます（DOUBLE BATTLE・H-RANDOM は対象外）。" +
+                           "\n保存しないリザルトも、保留の日数だけ screenshots\\pending に置きます。その間はクライアントのプレー履歴から残せます。" +
+                           "期限を過ぎたものは、選曲画面・リザルト画面のときに消します（プレー中は消しません）。" };
                 g.Controls.Add(kindNote); g.SetColumnSpan(kindNote, 2);
                 var shotNote = new Label { AutoSize = true, ForeColor = SystemColors.GrayText, MaximumSize = new Size(520, 0),
                     Text = "リザルト画面が出たら撮り続け、画面を抜ける直前の、左の成績パネルの演出が止まった1枚を残します（少し待ってから抜ければ、左上の BIT のダイアログが消えた1枚になります）。" +
@@ -244,6 +248,7 @@ namespace RefluxAPIManager
             numShotJpegQuality.Value = ScreenshotSettings.JpegQuality;
             foreach (var c in chkShotKinds) { c.Checked = ScreenshotSettings.Keep((string)c.Tag); }
             chkShotImproved.Checked = ScreenshotSettings.KeepImproved;
+            numShotPendingDays.Value = ScreenshotSettings.PendingDays;
 
             loadedConfig = null;
             loadedConfigPath = RefluxFolder.ConfigPath;
@@ -372,11 +377,13 @@ namespace RefluxAPIManager
                 int shotQuality = (int)numShotJpegQuality.Value;
                 bool shotChanged = chkShot.Checked != ScreenshotSettings.Enabled || shotMax != ScreenshotSettings.MaxBurstMs || shotJpeg != ScreenshotSettings.Jpeg ||
                     shotLevel != ScreenshotSettings.PngLevel || shotQuality != ScreenshotSettings.JpegQuality ||
-                    chkShotKinds.Any(c => c.Checked != ScreenshotSettings.Keep((string)c.Tag)) || chkShotImproved.Checked != ScreenshotSettings.KeepImproved;
+                    chkShotKinds.Any(c => c.Checked != ScreenshotSettings.Keep((string)c.Tag)) || chkShotImproved.Checked != ScreenshotSettings.KeepImproved ||
+                    (int)numShotPendingDays.Value != ScreenshotSettings.PendingDays;
                 if (shotChanged)
                 {
                     foreach (var c in chkShotKinds) { ScreenshotSettings.SetKeep((string)c.Tag, c.Checked); }
                     ScreenshotSettings.KeepImproved = chkShotImproved.Checked;
+                    ScreenshotSettings.PendingDays = (int)numShotPendingDays.Value;
                     ScreenshotSettings.Enabled = chkShot.Checked;
                     ScreenshotSettings.MaxBurstMs = shotMax;
                     ScreenshotSettings.Jpeg = shotJpeg;

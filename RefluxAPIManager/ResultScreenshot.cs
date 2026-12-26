@@ -55,6 +55,9 @@ namespace RefluxAPIManager
 
         /// <summary>Keep the screenshot of a play that raised the game's best whatever its kind (off by default)</summary>
         public static bool KeepImproved { get => S.ScreenshotKeepImproved; set => S.ScreenshotKeepImproved = value; }
+
+        /// <summary>Days a screenshot not kept by the settings waits in screenshots\pending\, 0-30 (0: thrown away at once)</summary>
+        public static int PendingDays { get => Math.Max(0, Math.Min(30, S.ScreenshotPendingDays)); set => S.ScreenshotPendingDays = value; }
     }
 
     /// <summary>
@@ -79,7 +82,14 @@ namespace RefluxAPIManager
     {
         /// <summary>screenshots\ in the Reflux folder (the core serves them from there)</summary>
         public static string Folder => Path.Combine(RefluxFolder.Dir, "screenshots");
+        /// <summary>
+        /// screenshots\pending\: screenshots of kinds the settings don't keep wait here for ScreenshotSettings.PendingDays, so that a
+        /// client can still keep one (POST /api/screenshot/keep moves it into screenshots\). Cleaned on the song select and result
+        /// screens only, not while playing
+        /// </summary>
+        public static string PendingFolder => Path.Combine(Folder, "pending");
         public static string LastSaved { get; private set; }
+        static DateTime pendingCleanedAt = DateTime.MinValue;
         static string lastPlayTimestamp;
         static volatile string gameState;
         static bool busy;
@@ -114,6 +124,11 @@ namespace RefluxAPIManager
             var now = snap.Status?.GameState;
             gameState = now;
             if (now != previousGameState) { Log($"game state {previousGameState ?? "-"} -> {now ?? "-"}" + (snap.ApiError != null ? " (" + snap.ApiError + ")" : "")); }
+            if ((now == "songSelect" || now == "resultScreen") && DateTime.UtcNow - pendingCleanedAt > TimeSpan.FromMinutes(30))
+            {
+                pendingCleanedAt = DateTime.UtcNow;
+                Task.Run(CleanPending);
+            }
             if (!ScreenshotSettings.Enabled || busy || snap.Status == null) { return; }
             if (now != "resultScreen" || previousGameState == "resultScreen" || previousGameState == null) { return; }
             busy = true;
@@ -161,11 +176,17 @@ namespace RefluxAPIManager
                 key = $"{DateTime.UtcNow:yyyyMMdd'T'HHmmss'Z'}_unrecorded"; /* Quick retry, or a play Reflux couldn't read */
                 kind = "unrecorded";
             }
+            bool pending = false;
             if (kind != null && !ScreenshotSettings.Keep(kind))
             {
                 if (ScreenshotSettings.KeepImproved && improved == "true")
                 {
                     Log($"{key}: {kind} is off in the settings, saved as the best went up");
+                }
+                else if (ScreenshotSettings.PendingDays > 0 && kind != "unrecorded") /* Unrecorded: no play to keep it for */
+                {
+                    pending = true;
+                    Log($"{key}: {kind} is off in the settings, saved in pending for {ScreenshotSettings.PendingDays} day(s)");
                 }
                 else
                 {
@@ -174,9 +195,10 @@ namespace RefluxAPIManager
                 }
             }
 
-            Directory.CreateDirectory(Folder);
+            var folder = pending ? PendingFolder : Folder;
+            Directory.CreateDirectory(folder);
             var jpeg = ScreenshotSettings.Jpeg;
-            var path = Path.Combine(Folder, key + (jpeg ? ".jpg" : ".png"));
+            var path = Path.Combine(folder, key + (jpeg ? ".jpg" : ".png"));
             var sw = Stopwatch.StartNew();
             var quality = ScreenshotSettings.JpegQuality;
             var level = ScreenshotSettings.PngLevel;
@@ -192,8 +214,27 @@ namespace RefluxAPIManager
             finally { thread.Priority = priority; }
             if (File.Exists(path)) { File.Delete(path); }
             File.Move(tmp, path);
-            LastSaved = path;
-            Log($"{Path.GetFileName(path)} {bmp.Width}x{bmp.Height} {(jpeg ? "quality " + quality : "level " + level)} {new FileInfo(path).Length / 1024}KB in {sw.ElapsedMilliseconds}ms, brightness {Brightness(bmp):0.0}");
+            if (!pending) { LastSaved = path; }
+            Log($"{(pending ? @"pending\" : "")}{Path.GetFileName(path)} {bmp.Width}x{bmp.Height} {(jpeg ? "quality " + quality : "level " + level)} {new FileInfo(path).Length / 1024}KB in {sw.ElapsedMilliseconds}ms, brightness {Brightness(bmp):0.0}");
+        }
+
+        /// <summary>Removes the screenshots that waited in pending\ longer than the settings say (all of them when set to 0)</summary>
+        static void CleanPending()
+        {
+            try
+            {
+                if (!Directory.Exists(PendingFolder)) { return; }
+                var limit = DateTime.UtcNow.AddDays(-ScreenshotSettings.PendingDays);
+                int n = 0;
+                foreach (var f in new DirectoryInfo(PendingFolder).GetFiles())
+                {
+                    if (f.LastWriteTimeUtc >= limit) { continue; }
+                    try { f.Delete(); n++; }
+                    catch (Exception e) { Log($"pending: could not delete {f.Name}: {e.Message}"); }
+                }
+                if (n > 0) { Log($"pending: deleted {n} screenshot(s) older than {ScreenshotSettings.PendingDays} day(s)"); }
+            }
+            catch (Exception e) { Log("pending: " + e.Message); }
         }
 
         /// <summary>The screen INFINITAS is on (the primary screen when its window isn't found)</summary>

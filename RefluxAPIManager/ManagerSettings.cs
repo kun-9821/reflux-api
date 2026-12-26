@@ -41,6 +41,8 @@ namespace RefluxAPIManager
         [DataMember(Order = 16, EmitDefaultValue = false)] public bool ScreenshotKeepBurst { get; set; }
         /// <summary>Keep the screenshot of a play that raised the game's best (the core's "improved") even when its kind is off</summary>
         [DataMember(Order = 17)] public bool ScreenshotKeepImproved { get; set; }
+        /// <summary>Days the screenshots not kept by the settings wait in screenshots\pending\ (a client can keep them meanwhile). 0: thrown away at once</summary>
+        [DataMember(Order = 18)] public int ScreenshotPendingDays { get; set; }
 
         public ManagerSettings() => SetDefaults();
 
@@ -57,6 +59,7 @@ namespace RefluxAPIManager
             ScreenshotPngLevel = 6;
             ScreenshotJpegQuality = 92;
             ScreenshotKeep = new Dictionary<string, bool>();
+            ScreenshotPendingDays = 1;
         }
 
         #region File

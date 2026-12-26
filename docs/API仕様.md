@@ -41,6 +41,7 @@
 | `GET /api/screenshots` | リザルト画面のスクリーンショットの一覧。下記 |
 | `GET /api/screenshot?key=...` | スクリーンショット1枚（`image/png` か `image/jpeg`）。下記 |
 | `DELETE /api/screenshot?key=...` | スクリーンショット1枚を消す。下記 |
+| `POST /api/screenshot/keep?key=...` | 保留中のスクリーンショットを残す。下記 |
 | `GET /api/clearrates` | 全国のクリアレート（譜面ごと）。下記 |
 | `GET /api/rivals` | ゲームに登録したライバル（SP・DP 別に最大5人）。下記 |
 | `GET /api/rivals/scores` | ライバル全員の譜面ごとの EX スコア・ランプ。下記 |
@@ -122,6 +123,7 @@
 - `GET /api/screenshots`: `[{key, file, size, savedAt}]`
 - `GET /api/screenshot?key=...`: 画像そのもの。`key` の形が違えば `400`、無ければ `404`
 - `DELETE /api/screenshot?key=...`（2026-11-15 から）: その `key` の画像を拡張子に関係なくすべて消す。`200 {deleted: [ファイル名]}`、`key` の形が違えば `400`、無ければ `404`。クライアントの「リザルト画像を削除」が使う
+- `POST /api/screenshot/keep?key=...`（2026-12-26 から）: モニターが設定で残さなかった画像は、設定の日数（初期値 1 日、`RefluxAPIManager.json` の `ScreenshotPendingDays`）だけ `screenshots/pending/` に置かれる（`GET /api/screenshots` には出ない）。これをその `key` で `screenshots/` へ移す。`200 {kept: ファイル名}`（すでに `screenshots/` にあれば `already: true` も）、`key` の形が違えば `400`、保留に無ければ `404`（期限を過ぎて消えた・撮っていない）。クライアントの「保留中のリザルト画像を残す」が使う。保留の期限切れの削除はモニターが選曲画面・リザルト画面のときに行う（プレー中はしない）
 - どのリザルトを残すかはモニターの設定（「保存するリザルト」、`resultKind` ごと＋記録が取れなかったもの。Reflux API Manager の `RefluxAPIManager.json` の `ScreenshotKeep`）。初期値は first・pb・failed・dead がオン、nopb・quit・idle・unrecorded がオフ。オフの区分は撮ったあと記録を見て捨てる（`capture.log` に `not saved`）。ただしモニターの「自己ベストを更新したリザルトは、上のチェックに関係なく保存する」（`ScreenshotKeepImproved`、初期値オフ）がオンなら、`improved` が true のプレーは区分がオフでも残す
 - 拡張子は `.png` / `.jpg` / `.jpeg` で、同じ `key` が複数あればこの順に先のものを使う（クライアントの手元の `screenshots/` も同じ順）。`Content-Type` は拡張子ではなく中身（先頭のシグネチャ）で決めるので、外部で PNG ⇔ JPEG に変換して拡張子が合わなくても返せる。チェックサムなどは持たず、ファイル名だけで結びつける
 
