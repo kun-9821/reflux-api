@@ -34,6 +34,7 @@ copy /y "Reflux\segment-display.js" "%DIST%\%PKG%\" >nul
 copy /y "LICENSE" "%DIST%\%PKG%\" >nul
 copy /y "distribution\Reflux\*.txt" "%DIST%\%PKG%\" >nul
 copy /y "distribution\Reflux\*.bat" "%DIST%\%PKG%\" >nul
+copy /y "distribution\Reflux\*.ps1" "%DIST%\%PKG%\" >nul
 
 echo.
 echo === Tray tool (RefluxAPIManager, .NET Framework 4.8, nothing to install) ===
