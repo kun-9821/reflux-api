@@ -31,6 +31,7 @@ beatmania IIDX は株式会社コナミデジタルエンタテインメント�
 
 配布物（`build-dist.bat` で作る `dist\RefluxAPIServer`）の「はじめにお読みください.txt」（[distribution/Reflux/](distribution/Reflux/)）を見てください。
 設定とファイルの Reflux本家との違いは [docs/設定ファイルメモ_Custom.md](docs/設定ファイルメモ_Custom.md)、管理ツールは [docs/RefluxAPIManager仕様.md](docs/RefluxAPIManager仕様.md)。
+版ごとの変更は [CHANGELOG.md](CHANGELOG.md)。
 
 ## ビルド
 
